@@ -1,5 +1,6 @@
 package com.devansh.dpi.statistics;
 
+import com.devansh.dpi.model.RawPacket;
 import com.devansh.dpi.parser.ParsedPacket;
 
 public class TrafficStatistics {
@@ -10,6 +11,7 @@ public class TrafficStatistics {
     private long unsupportedPackets;
     private long totalCapturedBytes;
     private long udpPackets;
+    private long malformedPackets;
 
     public void process(ParsedPacket packet) {
 
@@ -33,6 +35,24 @@ public class TrafficStatistics {
         if (packet.hasUDP()) {
             udpPackets++;
         }
+    }
+
+    /** Counts a packet whose headers could not be decoded. */
+    public void processMalformed(RawPacket rawPacket) {
+
+        totalPackets++;
+        totalCapturedBytes += rawPacket.getHeader().getCapturedLength();
+        unsupportedPackets++;
+        malformedPackets++;
+    }
+
+    /** Marks an already counted packet that failed inspection. */
+    public void markMalformed() {
+        malformedPackets++;
+    }
+
+    public long getMalformedPackets() {
+        return malformedPackets;
     }
 
     public long getTotalPackets() {

@@ -14,6 +14,10 @@ public class TCPParser {
         int tcpOffset =
                 14 + ipPacket.getHeaderLength();
 
+        if (data.length < tcpOffset + 20) {
+            throw new IllegalArgumentException("Truncated TCP header");
+        }
+
         int srcPort =
                 ByteUtils.readUnsignedShort(data,tcpOffset);
 

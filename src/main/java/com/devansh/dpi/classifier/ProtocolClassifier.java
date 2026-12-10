@@ -10,10 +10,11 @@ public class ProtocolClassifier {
         int sourcePort = flow.getKey().getSourcePort();
         int destinationPort = flow.getKey().getDestinationPort();
 
-        return classifyPorts(sourcePort, destinationPort);
+        return classify(sourcePort, destinationPort);
     }
 
-    private ApplicationProtocol classifyPorts(
+    /** Classifies by well-known port; the order of the ports does not matter. */
+    public ApplicationProtocol classify(
             int sourcePort,
             int destinationPort) {
 

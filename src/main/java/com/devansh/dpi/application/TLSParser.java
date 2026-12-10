@@ -39,6 +39,15 @@ public class TLSParser {
         int minorVersion =
                 payload[2] & 0xFF;
 
+        /*
+         * Record versions are 3.0 (SSL 3.0) to 3.4. Anything else is
+         * not a TLS record, e.g. binary data that happens to start
+         * with a content-type byte.
+         */
+        if (majorVersion != 3 || minorVersion > 4) {
+            return null;
+        }
+
         int recordLength =
                 readUnsignedShort(payload, 3);
 

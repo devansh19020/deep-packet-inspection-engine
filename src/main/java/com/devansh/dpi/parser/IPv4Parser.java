@@ -15,6 +15,10 @@ public class IPv4Parser {
 
         int ipOffset = 14;
 
+        if (data.length < ipOffset + 20) {
+            throw new IllegalArgumentException("Truncated IPv4 header");
+        }
+
         int firstByte =
                 data[ipOffset] & 0xFF;
 
@@ -26,6 +30,11 @@ public class IPv4Parser {
 
         int headerLength =
                 ihl * 4;
+
+        if (ihl < 5 || data.length < ipOffset + headerLength) {
+            throw new IllegalArgumentException(
+                    "Invalid IPv4 header length: " + headerLength);
+        }
 
         int ttl =
                 data[ipOffset+8] & 0xFF;

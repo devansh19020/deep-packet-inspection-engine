@@ -12,6 +12,11 @@ public class EthernetParser {
         byte[] data =
                 packet.getData();
 
+        if (data.length < 14) {
+            throw new IllegalArgumentException(
+                    "Truncated Ethernet header (" + data.length + " bytes)");
+        }
+
         String destinationMac =
                 ByteUtils.readMac(data,0);
 
