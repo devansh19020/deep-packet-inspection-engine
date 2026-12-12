@@ -1,0 +1,37 @@
+[
+  {
+    "id": "suspicious-activity",
+    "title": "Suspicious activity",
+    "description": "A workstation looks up a known-bad domain, probes WordPress admin pages, opens TLS to a flagged host and talks to a reverse shell on port 4444.",
+    "file": "suspicious-activity.pcap",
+    "highlights": ["Security alerts", "DNS", "TLS SNI", "HTTP"]
+  },
+  {
+    "id": "web-browsing",
+    "title": "Web browsing",
+    "description": "Ordinary browsing: DNS lookups, three HTTP requests with multi-segment responses, and two HTTPS sessions with their SNI.",
+    "file": "web-browsing.pcap",
+    "highlights": ["HTTP", "TLS SNI", "DNS"]
+  },
+  {
+    "id": "tcp-reassembly",
+    "title": "TCP reassembly",
+    "description": "A request split into out-of-order segments with a retransmission, a JSON POST spread over several segments, and two pipelined requests in one segment.",
+    "file": "tcp-reassembly.pcap",
+    "highlights": ["Stream reassembly", "HTTP pipelining"]
+  },
+  {
+    "id": "mixed-traffic",
+    "title": "Mixed office traffic",
+    "description": "About a minute of traffic from six hosts: HTTPS, HTTP, DNS, SSH, SMTP and ARP. Good for the charts and flow table.",
+    "file": "mixed-traffic.pcap",
+    "highlights": ["450 packets", "Flows", "Timeline"]
+  },
+  {
+    "id": "classic-http",
+    "title": "Original sample",
+    "description": "The capture that ships with the CLI: segmented HTTP requests, a suspicious path on a non-standard port, NTP and an SSH SYN.",
+    "file": "classic-http.pcap",
+    "highlights": ["HTTP", "Reassembly"]
+  }
+]

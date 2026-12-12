@@ -1,0 +1,9 @@
+# Render Blueprint: New > Blueprint, then pick this repository.
+services:
+  - type: web
+    name: dpi-engine
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true

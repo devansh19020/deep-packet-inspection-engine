@@ -1,0 +1,15 @@
+.git
+.idea
+.vscode
+.mvn
+**/.DS_Store
+target
+frontend/node_modules
+frontend/dist
+src/main/resources/static
+captures
+reports
+logs
+output
+screenshots
+docs

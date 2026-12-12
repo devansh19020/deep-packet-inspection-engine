@@ -2,6 +2,8 @@
 
 A Java-based Deep Packet Inspection (DPI) and Network Traffic Analysis Engine that reads PCAP files, parses network protocols, inspects application-layer traffic, tracks TCP flows, extracts TLS metadata, and generates rule-based security alerts.
 
+**Live demo:** _add your Render URL here_. Pick a bundled sample capture or upload your own `.pcap`, and the engine's findings are shown as charts and tables. Add `?sample=suspicious-activity` to the URL to open straight into an analysis. The free server sleeps when idle, so the first visit can take up to a minute.
+
 ---
 
 ## Features
@@ -205,6 +207,13 @@ src/main/java/com/devansh/dpi
 │   ├── DpiConfig.java
 │   └── RuleConfigLoader.java
 │
+├── engine                    # the pipeline, shared by the CLI and the web API
+│   ├── DpiEngine.java
+│   ├── AnalysisListener.java
+│   ├── ConsolePrintingListener.java
+│   ├── AnalysisLimits.java
+│   └── UnsupportedCaptureException.java
+│
 ├── enums
 │   ├── TransportProtocol.java
 │   ├── TlsContentType.java
@@ -257,12 +266,25 @@ src/main/java/com/devansh/dpi
 │   ├── TCPStreamReassembler.java
 │   └── TCPApplicationBuffer.java
 │
-└── util
-    ├── ByteUtils.java
-    ├── PacketPrinter.java
-    ├── ReportPrinter.java
-    ├── ApplicationLayerPrinter.java
-    └── ConsoleFileTee.java
+├── util
+│   ├── ByteUtils.java
+│   ├── PacketPrinter.java
+│   ├── ReportPrinter.java
+│   ├── ApplicationLayerPrinter.java
+│   └── ConsoleFileTee.java
+│
+└── web                       # Spring Boot API for the demo site
+    ├── DpiWebApplication.java
+    ├── AnalysisController.java
+    ├── AnalysisService.java
+    ├── ReportBuilder.java
+    ├── SampleCatalog.java
+    └── report/AnalysisReport.java
+
+frontend/                     # React + Vite + TypeScript demo site
+samples/                      # sample captures served by the web app
+tools/generate_samples.py     # writes the synthetic samples
+Dockerfile, render.yaml       # container build and Render deployment
 ```
 
 ---
@@ -452,7 +474,7 @@ InspectionResult
 
 ## `SuspiciousDomainRule`
 
-Checks domains available from supported application metadata, including HTTP Host values and TLS SNI when present, against the configured suspicious-domain list.
+Checks domains available from supported application metadata (HTTP Host values, TLS SNI and DNS query names) against the configured suspicious-domain list. A listed domain also matches its subdomains, so `malware-site.com` covers `update.malware-site.com`.
 
 ## `SuspiciousPortRule`
 
@@ -558,33 +580,74 @@ The final report summarizes the packet and flow information collected during the
 
 ## Requirements
 
-- Java 21
-- Maven
-- A PCAP file supported by the current reader and parser implementation
+- Java 21 and Maven
+- Node.js 22 (only for the web frontend)
+- Docker (optional: builds and runs everything without local Java or Node)
 
-## Build
+All commands run from the repository root, because `rules.json` and `samples/` are read relative to the working directory.
 
-From the Maven project root:
+## Command line
 
 ```bash
-mvn clean compile
+mvn compile exec:java                                         # analyzes captures/sample.pcap
+mvn compile exec:java -Dexec.args=samples/web-browsing.pcap   # any other capture
 ```
 
-## Prepare a capture
+Output goes to the console and to `reports/dpi-report.log`.
 
-Place a PCAP file under `captures/` and ensure the path passed to `PcapReader.open(...)` in `Main.java` matches the file name. For example:
+## Web app
 
-```java
-reader.open("captures/dpi_showcase_mixed_protocols.pcap");
+The web app is a Spring Boot API (`com.devansh.dpi.web`) plus a React frontend (`frontend/`). The frontend build is written into `src/main/resources/static`, so the jar serves both from one origin.
+
+```bash
+cd frontend && npm ci && npm run build && cd ..
+mvn spring-boot:run                     # http://localhost:8080
 ```
+
+For frontend work, run `mvn spring-boot:run` and `npm run dev` in `frontend/` side by side; Vite forwards `/api` to port 8080.
+
+With Docker only:
+
+```bash
+docker build -t dpi-engine .
+docker run -p 8080:8080 dpi-engine
+```
+
+## API
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/health` | Returns `{"status":"ok"}` |
+| `GET /api/samples` | Lists the bundled sample captures |
+| `GET /api/samples/{id}/file` | Downloads a sample capture |
+| `POST /api/samples/{id}/analyze` | Analyzes a sample and returns the report as JSON |
+| `POST /api/analyze` | Analyzes an uploaded capture (multipart field `file`, up to 10 MB) |
+
+Errors come back as `{"error": "..."}`: 400 for files that are not classic Ethernet PCAP (PCAPNG gets its own message), 404 for an unknown sample, 413 for files over 10 MB and 429 when two analyses are already running. Uploads are written to a temporary file that is deleted as soon as the analysis ends.
+
+## Sample captures
+
+`samples/` holds the captures offered by the web app, described in `samples/samples.json`. Apart from `classic-http.pcap` (a copy of `captures/sample.pcap`), they are synthetic, written by `tools/generate_samples.py` using only the Python standard library and documentation IP ranges. Regenerate them with:
+
+```bash
+python3 tools/generate_samples.py
+```
+
+## Tests
+
+```bash
+mvn test
+```
+
+The engine tests run every sample and check what it should find (SNI, DNS names, reassembled HTTP paths, alerts), along with malformed, cut-off, PCAPNG and non-Ethernet input. The API tests cover uploads, errors and the size limit.
 
 ## Configure rules
 
-Edit `rules.json` to configure suspicious domains, ports, and HTTP paths. Ensure the file is located where `RuleConfigLoader` expects it relative to the application's working directory.
+Edit `rules.json` to configure suspicious domains, ports, and HTTP paths.
 
-## Run
+## Deploy to Render
 
-Run `Main` from your IDE, or use the project's configured Maven execution method. After the run, inspect the console and `reports/dpi-report.log`.
+`render.yaml` is a Render Blueprint for the Docker image on the free plan. Push the repository to GitHub, then in Render choose **New > Blueprint** and select the repository. Render builds the Dockerfile (which also runs the tests) and serves the app on its own URL.
 
 ---
 # Limitations
@@ -614,10 +677,7 @@ Possible next steps include:
 - Additional protocol parsers and classifiers
 - CIDR- and IP-based rules
 - Rule severity scoring and alert aggregation
-- Unit and integration tests with known-good PCAP fixtures
-- Structured JSON report output
 - Persistent storage for flows and alerts
-- A REST API and web dashboard
 - Live packet capture integration
 
 ---
